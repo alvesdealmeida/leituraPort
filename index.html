@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Leitura Viva - Imersão Total</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary: #FF6B6B; --secondary: #2ecc71; --bg: #FFF9F0; --font-main: 'Fredoka One', cursive; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: 'Open Sans', sans-serif; 
+            background: #FF9F43; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* BLOQUEIO PARA DESKTOP */
+        #desktop-block {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #6c5ce7;
+            color: white;
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 30px;
+            font-family: var(--font-main);
+        }
+
+        @media (min-width: 1025px) {
+            #desktop-block { display: flex; }
+            #app { display: none !important; }
+        }
+
+        /* APP */
+        #app { 
+            width: 100%; 
+            max-width: 500px; 
+            height: 100vh; 
+            background: var(--bg); 
+            position: relative; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+        }
+
+        .screen { display: none; height: 100%; width: 100%; flex-direction: column; position: absolute; inset: 0; padding: 20px; z-index: 20; }
+        .active { display: flex; }
+
+        .sprite-background { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+        .sprite { position: absolute; font-size: 2.2rem; opacity: 0.5; animation: float 5s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-30px) rotate(15deg); } }
+
+        /* TEXTO CONTAINER */
+        #text-container { 
+            flex: 0 1 auto; 
+            height: 72vh; 
+            background: rgba(255,255,255,0.95); 
+            border-radius: 25px; 
+            padding: 25px; 
+            border: 4px solid #333; 
+            overflow-y: auto; 
+            z-index: 30; 
+            position: relative; 
+            margin-bottom: 15px; 
+        }
+        .story-p { margin-bottom: 20px; font-size: 1.2rem; color: #333; line-height: 1.6; font-weight: 600; }
+        .magic-bold { color: #6c5ce7; border-bottom: 3px dashed #6c5ce7; font-weight: bold; }
+
+        /* ESTILO FICHA TÉCNICA */
+        .info-box { background: white; color: #333; border: 4px solid #333; border-radius: 20px; padding: 15px; text-align: left; margin-bottom: 15px; z-index: 30; position: relative; font-size: 0.95rem; line-height: 1.4; }
+        .info-box h3 { font-family: var(--font-main); color: #6c5ce7; margin-bottom: 8px; font-size: 1.1rem; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+        .info-box p { margin-bottom: 6px; }
+
+        /* BOTÕES */
+        .btn-container { display: flex; flex-direction: column; gap: 10px; margin-top: auto; margin-bottom: 15px; }
+        .btn { background: var(--secondary); color: white; border: 4px solid #1e8449; padding: 15px; border-radius: 50px; font-weight: bold; cursor: pointer; font-family: var(--font-main); box-shadow: 0 5px 0 #1e8449; z-index: 100; position: relative; width: 100%; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        /* MAPA */
+        #chapters-screen { background: #54a0ff; overflow-y: auto; }
+        .chapter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding-bottom: 40px; position: relative; z-index: 30; }
+        .chapter-card { background: white; border-radius: 20px; border: 4px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 150px; box-shadow: 0 6px 0 #333; cursor: pointer; position: relative; }
+        .chapter-card.locked { opacity: 0.7; filter: grayscale(1); background: #dcdde1; cursor: not-allowed; }
+        .chapter-card.completed { background: #feffdb; border-color: #f1c40f; }
+        .status-tag { position: absolute; top: 8px; font-size: 0.6rem; background: #333; color: white; padding: 2px 8px; border-radius: 10px; font-family: var(--font-main); }
+
+        .input-ortografico { padding: 15px; width: 100%; border-radius: 15px; border: 4px solid #6c5ce7; margin-bottom: 20px; font-family: var(--font-main); text-align: center; font-size: 1.2rem; }
+        
+        .credits { text-align: center; font-size: 0.75rem; color: rgba(0,0,0,0.6); padding: 5px 0; font-family: 'Open Sans', sans-serif; font-weight: bold; width: 100%; z-index: 100; }
+    </style>
+</head>
+<body>
+
+<div id="desktop-block">
+    <div style="font-size: 5rem; margin-bottom: 20px;">📱</div>
+    <h1>ACESSO RESTRITO</h1>
+    <p style="font-family: 'Open Sans', sans-serif; margin-top: 15px;">Desenvolvido para Celulares e Tablets.</p>
+</div>
+
+<div id="app">
+    <!-- TELA INICIAL (FICHA TÉCNICA AMPLIADA) -->
+    <div id="author-screen" class="screen active" style="background: #6c5ce7; color: white; text-align: center; overflow-y: auto;">
+        <div class="sprite-background" id="author-sprites"></div>
+        <h1 style="font-family: var(--font-main); margin-bottom: 15px; font-size: 1.8rem;">🕵️ FICHA TÉCNICA</h1>
+        
+        <div class="info-box">
+            <h3>📖 A OBRA</h3>
+            <p><strong>Título:</strong> Alice no País das Maravilhas</p>
+            <p><strong>Lançamento:</strong> 1865 (Era Vitoriana)</p>
+            <p><strong>Gênero:</strong> Fantasia / Nonsense</p>
+        </div>
+
+        <div class="info-box">
+            <h3>✍️ O AUTOR</h3>
+            <p><strong>Nome:</strong> Lewis Carroll</p>
+            <p><strong>Real:</strong> Charles Lutwidge Dodgson</p>
+            <p><strong>Fato:</strong> Ele era um matemático e fotógrafo inglês que adorava criar enigmas e jogos de lógica.</p>
+        </div>
+
+        <div class="info-box">
+            <h3>💡 CURIOSIDADE</h3>
+            <p>Carroll inventou esta história durante um passeio de barco para entreter três irmãs chamadas Liddell. Uma delas se chamava <strong>Alice</strong>!</p>
+        </div>
+
+        <div style="margin-top: auto; padding: 10px 0;">
+            <button class="btn" onclick="playSound('page'); showWordsScreen();" style="background:#ff9f43; border-color:#d35400;">CONTINUAR ➡️</button>
+        </div>
+        
+        <div class="credits" style="color: white; padding-bottom: 10px;">Desenvolvido por Sebastião Alves de Almeida</div>
+    </div>
+
+    <!-- TELA DE MEMORIZAÇÃO -->
+    <div id="words-screen" class="screen" style="background: #FF6B6B; color: white; text-align: center;">
+        <div class="sprite-background" id="words-sprites"></div>
+        <h2 style="font-family: var(--font-main);">🧠 MEMORIZE!</h2>
+        <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 20px; font-size: 1.3rem; font-family: var(--font-main); margin: 20px 0; z-index: 30; position: relative;">
+            ⭐ COELHO <br> ⭐ CHAVE <br> ⭐ GATO
+        </div>
+        <div style="margin-top: auto; margin-bottom: 20px;">
+            <button class="btn" onclick="playSound('page'); showScreen('chapters-screen')">MAPA DE MISSÕES 🚀</button>
+        </div>
+        <div class="credits" style="color: white;">Desenvolvido por Sebastião Alves de Almeida</div>
+    </div>
+
+    <!-- MAPA -->
+    <div id="chapters-screen" class="screen">
+        <div class="sprite-background" id="map-sprites"></div>
+        <h2 style="text-align:center; color:white; font-family:var(--font-main); margin-bottom: 15px;">MISSÕES</h2>
+        <div class="chapter-grid" id="chapter-list"></div>
+        <div class="credits" style="color: white; margin-top: auto;">Desenvolvido por Sebastião Alves de Almeida</div>
+    </div>
+
+    <!-- TELA DE JOGO -->
+    <div id="game-screen" class="screen">
+        <div class="sprite-background" id="game-sprites"></div>
+        <div id="text-container">
+            <div id="paragraphs-area"></div>
+        </div>
+        <div class="btn-container">
+            <button id="challenge-btn" class="btn" onclick="playSound('magic'); openChallenge()">PERGUNTA DO ROBÔ 🤖</button>
+            <button id="back-btn" class="btn" onclick="playSound('page'); showScreen('chapters-screen')" style="background: #54a0ff; border-color: #2980b9; display: none;">VOLTAR AO MAPA ⬅️</button>
+        </div>
+        <div class="credits">Desenvolvido por Sebastião Alves de Almeida</div>
+    </div>
+
+    <!-- DESAFIO -->
+    <div id="ia-screen" class="screen" style="background:#6c5ce7; align-items:center; justify-content:center;">
+        <div style="background:white; padding:30px; border-radius:30px; border:5px solid #333; width:100%; text-align:center; position: relative; z-index: 30;">
+            <h2 id="ia-question" style="font-family:var(--font-main); color:#6c5ce7; margin-bottom: 10px;"></h2>
+            <input type="text" id="ia-input" class="input-ortografico" autocomplete="off" placeholder="Digite aqui...">
+            <button class="btn" onclick="validateAnswer()">CONFERIR (ENTER)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const sounds = {
+        page: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+        magic: new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'),
+        success: new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3'),
+        error: new Audio('https://assets.mixkit.co/active_storage/sfx/2503/2503-preview.mp3'),
+        clock: new Audio('https://assets.mixkit.co/active_storage/sfx/1062/1062-preview.mp3')
+    };
+
+    function playSound(name) {
+        sounds[name].currentTime = 0;
+        sounds[name].volume = 0.05; // Volume bem baixo
+        sounds[name].play().catch(() => {});
+    }
+
+    const bookData = {
+        cap1: { color: "#FFD93D", sprites: ["🐇", "⏰", "🎩"], paragraphs: ["Alice viu um coelho branco passar correndo e falando sozinho enquanto olhava para um relógio.", "Curiosa, ela seguiu o animal até uma toca bem profunda debaixo de uma árvore.", "Ela queria muito alcançar o <span class='magic-bold'>COELHO</span> para saber por que ele estava tão apressado!"], answer: "coelho" },
+        cap2: { color: "#6BCB77", sprites: ["🔑", "🚪", "🧁"], paragraphs: ["No fim do buraco, Alice encontrou uma sala com muitas portas trancadas.", "Havia uma pequena mesa de vidro e nela brilhava um objeto muito importante.", "Alice usou aquela pequena <span class='magic-bold'>CHAVE</span> para tentar abrir a porta que levava ao jardim."], answer: "chave" },
+        cap3: { color: "#4D96FF", sprites: ["🐱", "🌳", "🌙"], paragraphs: ["Caminhando pela floresta, Alice encontrou um sorriso pendurado em uma árvore.", "Era um animal muito esperto que podia sumir e aparecer quando queria.", "Ela parou para conversar com o <span class='magic-bold'>GATO</span>, que indicou o caminho para a Lebre."], answer: "gato" }
+    };
+
+    for(let i=4; i<=10; i++) {
+        bookData['cap'+i] = { color: "#FF6B6B", sprites: ["⭐", "🍄", "🃏"], paragraphs: ["A aventura continua!", "Leia com atenção.", `A palavra mágica aqui é <span class='magic-bold'>LER</span>.`], answer: "ler" };
+    }
+
+    const schedule = {};
+    const baseDate = new Date(2026, 3, 6); 
+    for(let i=1; i<=10; i++) {
+        let weeks = Math.floor((i-1) / 2);
+        let d = new Date(baseDate);
+        d.setDate(baseDate.getDate() + (weeks * 7));
+        schedule['cap' + i] = d;
+    }
+
+    let progress = JSON.parse(localStorage.getItem('leituraFinalSomDB')) || {};
+    let currentCap = null;
+
+    function generateSprites(containerId, spriteList) {
+        const container = document.getElementById(containerId);
+        if(!container) return;
+        container.innerHTML = '';
+        for (let i = 0; i < 6; i++) {
+            const el = document.createElement('div');
+            el.className = 'sprite';
+            el.innerText = spriteList[i % spriteList.length];
+            el.style.left = Math.random() * 85 + '%';
+            el.style.top = Math.random() * 85 + '%';
+            el.style.animationDelay = Math.random() * 4 + 's';
+            container.appendChild(el);
+        }
+    }
+
+    document.getElementById('ia-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') validateAnswer();
+    });
+
+    function showWordsScreen() {
+        showScreen('words-screen');
+        generateSprites('words-sprites', ["🧠", "✨", "📖"]);
+    }
+
+    function renderMap() {
+        const list = document.getElementById('chapter-list');
+        list.innerHTML = '';
+        const now = new Date();
+        generateSprites('map-sprites', ["🏰", "🃏", "✨", "📖"]);
+
+        for(let i=1; i<=10; i++) {
+            const id = 'cap' + i;
+            const timeReady = now >= schedule[id];
+            const prevDone = (i === 1) || progress['cap'+(i-1)] === true;
+            const isDone = progress[id] === true;
+            const isUnlocked = isDone || (timeReady && prevDone);
+            
+            const card = document.createElement('div');
+            card.className = `chapter-card ${isDone ? 'completed' : (isUnlocked ? '' : 'locked')}`;
+            card.onclick = () => {
+                if(isUnlocked) { playSound('page'); startCap(id); }
+                else { playSound('clock'); alert(`Bloqueado! Abre em ${schedule[id].toLocaleDateString()}`); }
+            };
+            card.innerHTML = `
+                <div class="status-tag">${isDone ? 'OK' : (isUnlocked ? 'ABERTO' : 'FECHADO')}</div>
+                <div style="font-size:2.5rem;">${isDone ? '✅' : (isUnlocked ? '📖' : '🔒')}</div>
+                <b>CAP ${i}</b>
+            `;
+            list.appendChild(card);
+        }
+    }
+
+    function startCap(id) {
+        currentCap = id;
+        const data = bookData[id];
+        const isDone = progress[id] === true;
+        document.getElementById('game-screen').style.backgroundColor = data.color;
+        document.getElementById('challenge-btn').style.display = isDone ? 'none' : 'block';
+        document.getElementById('back-btn').style.display = isDone ? 'block' : 'none';
+        generateSprites('game-sprites', data.sprites);
+        const area = document.getElementById('paragraphs-area'); area.innerHTML = '';
+        data.paragraphs.forEach(t => { area.innerHTML += `<p class="story-p">${t}</p>`; });
+        showScreen('game-screen');
+    }
+
+    function openChallenge() {
+        document.getElementById('ia-question').innerText = "Qual a palavra mágica encontrada?";
+        document.getElementById('ia-input').value = "";
+        showScreen('ia-screen');
+        setTimeout(() => document.getElementById('ia-input').focus(), 300);
+    }
+
+    function validateAnswer() {
+        const inputField = document.getElementById('ia-input');
+        const userVal = inputField.value.trim().toLowerCase();
+        const correctVal = bookData[currentCap].answer.toLowerCase();
+
+        if (userVal === correctVal) {
+            playSound('success');
+            confetti({ particleCount: 150, spread: 70 });
+            progress[currentCap] = true;
+            localStorage.setItem('leituraFinalSomDB', JSON.stringify(progress));
+            setTimeout(() => showScreen('chapters-screen'), 1200);
+        } else {
+            playSound('error');
+            inputField.style.border = "6px solid red";
+            setTimeout(() => inputField.style.border = "4px solid #6c5ce7", 1000);
+        }
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'chapters-screen') renderMap();
+    }
+
+    generateSprites('author-sprites', ["🎩", "🐇", "🍄"]);
+</script>
+</body>
+</html>
